@@ -325,9 +325,9 @@
       <div class="date-line fade-up"><b>الجمعة، ٢٨ أغسطس ٢٠٢٦</b></div>
 
       <!-- العدّاد التنازلي داخل مربعات -->
-      <div class="countdown fade-up" id="countdown">      
+      <div class="countdown fade-up" id="countdown">    
                 <div class="cd-box"><span class="num" data-k="s">00</span><span class="lbl">Seconds</span></div>
-
+  
           <div class="cd-box"><span class="num" data-k="m">00</span><span class="lbl">Minutes</span></div>
 
         <div class="cd-box"><span class="num" data-k="h">00</span><span class="lbl">Hours</span></div>
@@ -432,62 +432,88 @@ function toggleMusic(){
   ringsBtn.addEventListener('click', dropRings);
 
   /* ---------- معرض الصور ---------- */
-  var COUNT = 15;
-  var track = document.getElementById('track');
-  for (var i=1; i<=COUNT; i++){
-    var file = 'image'+i+'.jpeg';
-    var slide = document.createElement('div'); slide.className='slide';
-    var card = document.createElement('div'); card.className='card'; card.setAttribute('data-idx', i-1);
-    var img = document.createElement('img');
-    img.src = file; img.alt = 'صورة '+i; img.loading='lazy';
-    img.onerror = (function(f, c){ return function(){ c.innerHTML = '<div class="ph"><b>'+f.replace(/\D/g,'')+'</b></div>'; c.classList.add('missing'); }; })(file, card);
-    card.appendChild(img); slide.appendChild(card); track.appendChild(slide);
-  }
-  var slides = Array.prototype.slice.call(track.querySelectorAll('.slide'));
+/* ---------- معرض الصور ---------- */
+var COUNT = 15;
+var track = document.getElementById('track');
 
-  var dotsWrap = document.getElementById('dots');
-  slides.forEach(function(_, idx){
-    var d = document.createElement('i');
-    d.addEventListener('click', function(){ goTo(idx); });
-    dotsWrap.appendChild(d);
-  });
-  var dots = Array.prototype.slice.call(dotsWrap.children);
-  function setActive(idx){ dots.forEach(function(d,k){ d.classList.toggle('on', k===idx); }); }
-
-  function goTo(idx){
-    idx = Math.max(0, Math.min(slides.length-1, idx));
-    var el = slides[idx];
-    var left = el.offsetLeft - (track.clientWidth - el.clientWidth)/2;
-    track.scrollTo({ left:left, behavior:'smooth' });
-  }
-  var curIdx = 0, scrollT;
-  track.addEventListener('scroll', function(){
-    clearTimeout(scrollT);
-    scrollT = setTimeout(function(){
-      var center = track.scrollLeft + track.clientWidth/2;
-      var best=0, bd=Infinity;
-      slides.forEach(function(s,k){ var c=s.offsetLeft + s.clientWidth/2; var d=Math.abs(c-center); if(d<bd){bd=d;best=k;} });
-      curIdx = best; setActive(best);
-    }, 60);
-  });
-  document.querySelector('.c-arrow.prev').addEventListener('click', function(){ goTo(curIdx-1); });
-  document.querySelector('.c-arrow.next').addEventListener('click', function(){ goTo(curIdx+1); });
-  setActive(0);
+for (var i = 1; i <= COUNT; i++) {
+  var file = 'image' + i + '.jpeg'; // تأكد أن امتداد صورك jpg أو jpeg
+  var slide = document.createElement('div'); 
+  slide.className = 'slide';
+  
+  var card = document.createElement('div'); 
+  card.className = 'card'; 
+  card.setAttribute('data-idx', i - 1);
+  
+  var img = document.createElement('img');
+  img.src = file; 
+  img.alt = 'صورة ' + i; 
+  img.loading = 'lazy';
+  
+  // في حال عدم وجود الصورة حلياً يتم عرض مربع كلاسيكي بديل قابل للضغط أيضاً
+  img.onerror = (function(f, c, index){ 
+    return function(){ 
+      c.innerHTML = '<div class="ph"><b>صورة ' + index + '</b><span style="font-size:12px;opacity:0.7">اضغط لتكبير</span></div>'; 
+    }; 
+  })(file, card, i);
+  
+  card.appendChild(img); 
+  slide.appendChild(card); 
+  track.appendChild(slide);
+}
+var slides = Array.prototype.slice.call(track.querySelectorAll('.slide'));
 
   /* ---------- اللايت بوكس ---------- */
-  var lb = document.getElementById('lightbox');
-  var lbImg = lb.querySelector('img');
-  var lbIdx = 0;
-  function liveImgs(){ return Array.prototype.slice.call(track.querySelectorAll('.card:not(.missing) img')); }
-  function openLB(imgEl){ var imgs=liveImgs(); lbIdx=imgs.indexOf(imgEl); if(lbIdx<0) return; showLB(); lb.classList.add('on'); }
-  function showLB(){ var imgs=liveImgs(); if(!imgs.length) return; if(lbIdx<0)lbIdx=imgs.length-1; if(lbIdx>=imgs.length)lbIdx=0; lbImg.src=imgs[lbIdx].src; }
-  function closeLB(){ lb.classList.remove('on'); }
-  track.addEventListener('click', function(e){ var img=e.target.closest('.card:not(.missing) img'); if(img) openLB(img); });
-  lb.querySelector('.close').addEventListener('click', closeLB);
-  lb.querySelector('.next').addEventListener('click', function(){ lbIdx++; showLB(); });
-  lb.querySelector('.prev').addEventListener('click', function(){ lbIdx--; showLB(); });
-  lb.addEventListener('click', function(e){ if(e.target===lb) closeLB(); });
+  /* ---------- اللايت بوكس ---------- */
+var lb = document.getElementById('lightbox');
+var lbImg = lb.querySelector('img');
+var lbIdx = 0;
 
+function getAllCards(){ 
+  return Array.prototype.slice.call(track.querySelectorAll('.card')); 
+}
+
+function showLB(index){ 
+  var cards = getAllCards(); 
+  if(!cards.length) return;
+  
+  if(index < 0) index = cards.length - 1; 
+  if(index >= cards.length) index = 0; 
+  lbIdx = index;
+  
+  var targetImg = cards[lbIdx].querySelector('img');
+  if(targetImg && targetImg.complete && targetImg.naturalWidth !== 0){
+    lbImg.src = targetImg.src;
+    lbImg.style.display = 'block';
+  } else {
+    // صورة احتياطية أثناء المعاينة إذا لم تكن الصورة الأصلية موجودة بعد
+    lbImg.src = 'https://via.placeholder.com/600x800/6b2238/fcf8f2?text=Photo+' + (lbIdx + 1);
+    lbImg.style.display = 'block';
+  }
+}
+
+function openLB(cardEl){ 
+  var cards = getAllCards(); 
+  var idx = cards.indexOf(cardEl); 
+  if(idx < 0) return; 
+  showLB(idx); 
+  lb.classList.add('on'); 
+}
+
+function closeLB(){ 
+  lb.classList.remove('on'); 
+}
+
+// الاستماع للضغط على الكارت بالكامل (سواء صورة أو مربع بديل)
+track.addEventListener('click', function(e){ 
+  var card = e.target.closest('.card'); 
+  if(card) openLB(card); 
+});
+
+lb.querySelector('.close').addEventListener('click', closeLB);
+lb.querySelector('.next').addEventListener('click', function(){ showLB(lbIdx + 1); });
+lb.querySelector('.prev').addEventListener('click', function(){ showLB(lbIdx - 1); });
+lb.addEventListener('click', function(e){ if(e.target === lb) closeLB(); });
   /* ---------- العدّاد التنازلي ---------- */
   var WEDDING = new Date(2026, 7, 28, 19, 0, 0);
   function pad(n){ return (n<10?'0':'')+n; }

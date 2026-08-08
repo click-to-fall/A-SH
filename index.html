@@ -556,27 +556,35 @@ lb.addEventListener('click', function(e){ if(e.target === lb) closeLB(); });
   }
 
   /* ---------- فتح الستارة وتشغيل الصوت ---------- */
-  var curtain=document.getElementById('curtain');
-  var opened=false;
-function openCurtain(){
-  if(opened) return; 
-  opened = true;
-  curtain.classList.add('open');
-  document.body.classList.add('revealed');
-  startPetals();
-  
-  // تشغيل الأغنية أول ما ينقر على الستارة
-  audio.play().then(function(){
-    isPlaying = true;
-    musicBtn.textContent = '▶';
-  }).catch(function(err){
-    isPlaying = false;
-    musicBtn.textContent = '⏸';
-  });
+/* ---------- فتح الستارة وتشغيل الصوت ---------- */
+  var curtain = document.getElementById('curtain');
+  var opened = false;
+
+  function openCurtain(){
+    if(opened) return; 
+    opened = true;
+    curtain.classList.add('open');
+    document.body.classList.add('revealed');
+    startPetals();
+
+    // تشغيل الأغنية تلقائياً بعد ثانية واحدة (1000 مللي ثانية)
+    setTimeout(function(){
+      audio.play().then(function(){
+        isPlaying = true;
+        musicBtn.textContent = '▶';
+      }).catch(function(err){
+        console.log("المتصفح منع التشغيل التلقائي حتى يتفاعل المستخدم:", err);
+        isPlaying = false;
+        musicBtn.textContent = '⏸';
+      });
+    }, 1000);
 
     setTimeout(function(){ curtain.classList.add('gone'); }, 2300);
   }
+
   curtain.addEventListener('click', openCurtain);
+
+  // فتح الستارة تلقائياً عند فتح الموقع
   setTimeout(openCurtain, 1200);
 })(); 
 </script>
